@@ -1,0 +1,125 @@
+# BGE-M3 金融领域微调配置
+# 框架: FlagEmbedding
+# 用途: 基于对比学习微调 BGE-M3 嵌入模型，提升金融领域检索能力
+#
+# 注意: 此文件仅用于配置参考和版本管理
+# 实际训练通过 train_bge_m3.sh 或 run_training.py 执行
+
+# === 模型配置 ===
+model:
+  name_or_path: BAAI/bge-m3
+  # 统一微调模式：同时训练 dense、sparse、colbert 三种检索功能
+  unified_finetuning: true
+  normalize_embeddings: true
+  sentence_pooling_method: cls
+  # ColBERT 向量维度，-1 表示使用默认值
+  colbert_dim: -1
+  # 是否冻结编码器（仅训练投影层）
+  fix_encoder: false
+  # 信任远程代码（公开模型不需要，私有模型可能需要）
+  trust_remote_code: false
+
+# === 数据配置 ===
+data:
+  # 训练数据路径（相对于项目根目录）
+  train_data:
+    - data/splits/train.jsonl
+  # 验证数据路径（固定轮数模式下不使用）
+  # eval_data:
+  #   - data/splits/val.jsonl
+  cache_path: data/training/cache
+  # 每个 query 的样本组大小（1 正样本 + N-1 负样本）
+  train_group_size: 8
+  # 序列长度限制
+  query_max_len: 256
+  passage_max_len: 512
+  pad_to_multiple_of: 8
+  # 同一批次内使用相同数据集的样本
+  same_dataset_within_batch: true
+  # 数据打乱比例
+  shuffle_ratio: 0.0
+  # 小样本阈值和丢弃阈值
+  small_threshold: 0
+  drop_threshold: 0
+  # 检索指令配置
+  # BGE-M3 默认不使用指令（官方默认值为 None）
+  # 如需使用指令，请设置非空字符串，例如：
+  #   query_instruction_for_retrieval: "Represent this sentence for searching relevant passages:"
+  # 空字符串或省略该参数表示不使用指令
+  query_instruction_for_retrieval: ""
+  passage_instruction_for_retrieval: ""
+  # 指令格式模板：{instruction}{text}
+  query_instruction_format: "{}{}"
+  passage_instruction_format: "{}{}"
+
+# === 训练配置 ===
+training:
+  output_dir: models/bge-m3-finance-distill
+  # 批次大小配置（有效批次 = batch_size * gradient_accumulation_steps = 16）
+  per_device_train_batch_size: 1
+  per_device_eval_batch_size: 1
+  gradient_accumulation_steps: 16
+  # 学习率（小数据集建议 1e-5，大数据集建议 5e-6）
+  learning_rate: 1e-5
+  # 训练轮数（配合早停使用，可设置较大值）
+  num_train_epochs: 10
+  # 预热比例
+  warmup_ratio: 0.1
+  # 权重衰减
+  weight_decay: 0.01
+  # 梯度裁剪
+  max_grad_norm: 1.0
+  # 随机种子
+  seed: 42
+  # 日志和保存
+  logging_steps: 20
+  save_steps: 100
+  save_total_limit: 3
+  # 评估配置（固定轮数模式，不使用早停）
+  eval_strategy: no
+  # 早停配置（已禁用）
+  # load_best_model_at_end: true
+  # metric_for_best_model: eval_loss
+  # greater_is_better: false
+  # early_stopping_patience: 3
+  # 数据加载
+  dataloader_num_workers: 2
+  dataloader_drop_last: true
+
+# === 对比学习配置 ===
+contrastive:
+  # InfoNCE 损失的温度参数（越小对比越强，BGE 默认 0.02）
+  temperature: 0.02
+  # 是否跨设备共享负样本（多卡训练时启用）
+  negatives_cross_device: false
+  # 子批次大小（用于显存控制，应小于 train_group_size）
+  # 设为 -1 以禁用子批次，避免 ColBERT 向量维度不匹配错误
+  sub_batch_size: -1
+
+# === 知识蒸馏配置（可选）===
+distillation:
+  # 是否启用知识蒸馏（需要教师模型的 scores）
+  # 注意：自蒸馏不需要预先计算的 scores，因此设为 false
+  enabled: false
+  # 蒸馏损失类型
+  kd_loss_type: m3_kd_loss
+  # 是否启用自蒸馏（在训练过程中动态生成分数）
+  use_self_distill: true
+  # 自蒸馏开始步数
+  self_distill_start_step: 0
+
+# === 精度配置 ===
+precision:
+  # 使用 bfloat16 混合精度（A100/H100 推荐）
+  bf16: true
+  # 使用 float16 混合精度（V100/RTX 推荐）
+  fp16: false
+  # 使用 TensorFloat-32（Ampere+ GPU 加速）
+  tf32: true
+  # 梯度检查点（显存优化，会略微降低速度）
+  gradient_checkpointing: true
+
+# === 日志配置 ===
+logging:
+  report_to: tensorboard
+  overwrite_output_dir: true

@@ -1,0 +1,101 @@
+# Claude Code 相关
+.ace-tool/
+.claude/
+CLAUDE.md
+openspec/
+
+# 环境变量
+.env
+.env.local
+*.env
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# 测试相关
+test_*.py
+test_*.sh
+test_*.md
+tests/
+.pytest_cache/
+.coverage
+htmlcov/
+*.test
+*.log
+
+# 数据集和大文件
+data/
+*.csv
+*.json.gz
+*.parquet
+*.feather
+*.h5
+*.hdf5
+*.pkl
+*.pickle
+
+# 模型文件（如果很大）
+models/**/*.bin
+models/**/*.safetensors
+models/**/*.pt
+models/**/*.pth
+models/**/*.onnx
+models/**/checkpoint-*/
+models/**/checkpoints/
+models/**/optimizer.pt
+models/**/scheduler.pt
+models/**/training_args.bin
+models/**/rng_state.pth
+# 保留配置文件
+!models/**/config.json
+!models/**/*.yaml
+!models/**/tokenizer*.json
+
+# 索引文件
+indexes/
+*.index
+*.faiss
+
+# 日志文件
+logs/
+*.log
+*.out
+*.err
+
+# 结果文件（可选，如果不想 push 大量实验结果）
+results/**/*.json
+results/**/*.png
+results/**/*.pdf
+# 保留汇总文件
+!results/summary.csv
+!results/**/*.md
+
+# IDE 设置
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+*.ipynb
+
+# 分布式训练
+*.pyc
+dist/
+build/
+*.egg-info/
+
+# 备份文件
+*.bak
+*.backup
+*.tmp
